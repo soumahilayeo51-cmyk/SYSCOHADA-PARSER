@@ -2,65 +2,55 @@
 C'est un projet de recherche sur la BRVM (Bourse Régionale des Valeurs Mobillières). Ce projet a pour but de rendre les fichiers du marché financiers déposer en pdf exploitable pour les investisseurs et produire un article. le modèle va chercher les informations exploitable dans un document financier pour faciliter la tâche aux investisseurs.
 # Analyse Sémantique et Extraction d'Indicateurs Financiers — Rapports BRVM
 
-Ce projet analyse des rapports financiers et documents d'audit issus de la **BRVM** (Bourse Régionale des Valeurs Mobilières, zone **SYSCOHADA**) à partir de textes extraits de PDF (natifs ou OCR). Il combine :
-1. **Des embeddings Transformer (`camembert-base`)** par fenêtres glissantes (`chunks`) et *mean pooling* pour le calcul de similarité cosinus et le *clustering* sémantique, comparés à une approche **TF-IDF + SVD**.
-2. **Une extraction basée sur des expressions régulières (`regex`)** pour repérer des indicateurs investisseurs (chiffre d'affaires, résultat net, capitaux propres, dettes, dividendes, audit, risques) et estimer des ratios simples.
+Ce projet analyse des rapports financiers, rapports de commissaires aux comptes et rapports d'activité issus de la **BRVM** (Bourse Régionale des Valeurs Mobilières, zone **SYSCOHADA**) à partir de documents PDF. Il combine :
+
+1. **L'extraction de texte PDF (`pypdf` / `pdfplumber`) avec repli OCR (`Tesseract`)** pour traiter aussi bien les PDF numériques que les pages scannées[cite: 4].
+2. **Des embeddings Transformer (`camembert-base`)** par fenêtres glissantes (*chunks*) et *mean pooling* pour le calcul de similarité cosinus et le *clustering* sémantique, comparés à **TF-IDF + SVD**[cite: 4].
+3. **L'extraction d'indicateurs investisseurs** (chiffre d'affaires, résultat net, capitaux propres, dettes financières, dividendes, audit, risques) avec estimation de ratios simples, lignes sources et export CSV[cite: 4].
+4. **Une interface web interactive (`Gradio`)** permettant de déposer un ou plusieurs PDF, consulter la synthèse et les fiches détaillées, et télécharger les résultats en CSV[cite: 4].
 
 ---
 
-## Structure du notebook
+## Structure du notebook (`notebookbrvm.ipynb`)
 
-* **Section 1 — Installation & chargement Transformer** : vérifie `torch` et `transformers`, charge `df_docs` depuis la mémoire ou `/kaggle/working/brvm_rapports_textes.csv`, sélectionne `cuda` ou `cpu` et charge `camembert-base` (avec repli sur `distilbert-base-multilingual-cased`).
-* **Section 2 — Embeddings par fenêtres + *mean pooling*** : découpe chaque texte en segments (`max_length=256`, `stride=64`, `max_chunks=16`), calcule la moyenne des représentations cachées normalisées en L2, puis agrège au niveau document.
-* **Section 3 — Clustering & évaluation (`Transformer` vs `TF-IDF + SVD`)** : applique `KMeans` (`n_clusters=3`), évalue avec le **score de silhouette**, calcule la matrice de similarité cosinus et sauvegarde les résultats.
-* **Section 4 — Extraction d'informations investisseur** : recherche les montants proches des mots-clés financiers, calcule une estimation de marge nette et d'endettement/capitaux propres, extrait des contextes (dividendes, audit, risques) et mesure la couverture sur 6 champs.
+* **Cellule 1 — Vérification / téléchargement de l'archive** : vérifie la présence de `/kaggle/working/resultats_brvm_kaggle.zip` et affiche un lien de téléchargement (`FileLink`)[cite: 4].
+* **Cellule 2 — Création d'une archive ZIP** : regroupe les fichiers de résultats (`.csv`, `.npy`, `.joblib`, `.json`, `.xlsx`, `.txt`, `.md`) présents dans `/kaggle/working` vers `resultats_brvm_kaggle.zip`[cite: 4].
+* **Cellule 3 — Extraction PDF + OCR vers CSV** : parcourt les PDF de `/kaggle/input`, extrait le texte page par page avec `pypdf` (ou `Tesseract` en français si peu de caractères sont détectés) et sauvegarde `brvm_rapports_textes.csv`[cite: 4].
+* **Cellule 4 — Embeddings Transformer vs TF-IDF + SVD** : charge `df_docs` (en mémoire ou depuis `brvm_rapports_textes.csv`), calcule les embeddings `camembert-base` (`max_length=256`, `stride=64`, `max_chunks=16`) normalisés en L2, applique `KMeans` (`n_clusters=3`), calcule les scores de silhouette et la similarité cosinus, puis sauvegarde les résultats[cite: 4].
+* **Cellule 5 — Extraction d'indicateurs investisseurs & ratios** : repère les montants à proximité des mots-clés financiers, calcule des estimations de marge nette et d'endettement/capitaux propres, extrait des contextes et exporte `brvm_details_investisseurs.csv` et `brvm_evaluation_details.csv`[cite: 4].
+* **Cellule 6 — Interface utilisateur Gradio** : lance une application web autonome basée sur `pdfplumber`, `pytesseract` et `gradio` pour analyser des PDF à la volée, afficher les fiches et exporter `brvm_analyse_interface.csv`[cite: 4].
 
 ---
 
 ## Prérequis et environnement
 
-* **Python** : 3.13+ (testé sous Python 3.13.18 dans un environnement Kaggle)
-* **Dépendances principales** :
-  * `numpy`, `pandas`
-  * `torch`, `transformers`
-  * `scikit-learn`
-* **Entrée attendue** : un fichier `brvm_rapports_textes.csv` (dans `/kaggle/working` ou adapté selon votre chemin local) contenant au minimum les colonnes `texte`, `source_file`, `nb_pages` et `methode_extraction`.
+* **Python** : 3.13+ (exécuté sous Python 3.13.18 dans un environnement Kaggle)[cite: 4]
+* **Dépendances Python** : voir `requirements.txt` (`numpy`, `pandas`, `torch`, `transformers`, `scikit-learn`, `pypdf`, `pdfplumber`, `pdf2image`, `pytesseract`, `gradio`)[cite: 3, 4].
+* **Dépendances système (pour l'OCR)** : `tesseract-ocr` (avec le pack de langue français `tesseract-ocr-fra`) et `poppler` (requis par `pdf2image` pour convertir les pages PDF en images)[cite: 4].
 
 ---
 
-## Fichiers générés
+## Fichiers produits
 
-Lors de l'exécution, le script sauvegarde dans `working_dir` :
+Selon les cellules exécutées, le notebook génère dans `/kaggle/working` (ou un dossier temporaire pour l'export Gradio)[cite: 4] :
 
-* `embeddings_transformer_brvm.npy` — matrice d'embeddings `(8, 768)`
-* `clusters_transformer_brvm.csv` — affectation de cluster par document (`cluster_transformer`)
-* `evaluation_transformer_vs_tfidf.csv` — comparaison des dimensions et scores de silhouette
-* `brvm_details_investisseurs.csv` — montants détectés, ratios estimés et extraits textuels
-* `brvm_evaluation_details.csv` — couverture des champs investisseur (`x/6`, `%`) et statut de lecture
-
----
-
-## Aperçu des résultats obtenus
-
-### 1. Clustering : Transformer vs TF-IDF + SVD (8 documents, 3 clusters)
-
-| Approche | Dimension | Nb clusters | Score de silhouette |
-| :--- | :---: | :---: | :---: |
-| Transformer (`camembert-base`) | 768 | 3 | 0.4687 |
-| TF-IDF + SVD (4 comp.) | 4 | 3 | 0.6162 |
-
-### 2. Couverture de l'extraction investisseur
-
-* **Couverture moyenne** : **52.1 %** sur l'ensemble des 8 documents analysés.
-* Les états financiers structurés (`bernabe_ci`, `cie_ci`) atteignent **100.0 %** (`6/6`), tandis que les rapports d'activité, d'examen limité ou issus d'OCR présentent une couverture plus faible (`16.7 %` à `66.7 %`).
+* `brvm_rapports_textes.csv` — textes extraits, nombre de pages et méthode (`pypdf`, `ocr_tesseract`, `mixte_pypdf+ocr(...)`)[cite: 4]
+* `embeddings_transformer_brvm.npy` — matrice d'embeddings Transformer (dimension 768 par document valide)[cite: 4]
+* `clusters_transformer_brvm.csv` — clusters attribués par `KMeans` sur les embeddings Transformer[cite: 4]
+* `evaluation_transformer_vs_tfidf.csv` — comparaison des dimensions et scores de silhouette (`Transformer` vs `TF-IDF + SVD`)[cite: 4]
+* `brvm_details_investisseurs.csv` — montants détectés, ratios estimés, lignes sources et extraits[cite: 4]
+* `brvm_evaluation_details.csv` — nombre de caractères utiles, couverture des champs (`x/6`, `%`) et statut de lecture[cite: 4]
+* `brvm_analyse_interface.csv` — export CSV généré depuis l'interface Gradio[cite: 4]
+* `resultats_brvm_kaggle.zip` — archive regroupant les sorties générées[cite: 4]
 
 ---
 
-## Limites et pistes d'amélioration
+## Limites et points d'attention
 
-* **Limitation des fenêtres (`max_chunks=16`)** : seuls les premiers segments de tokens sont encodés, ce qui peut omettre des tableaux ou notes situés plus loin dans les rapports longs.
-* **Bruit des expressions régulières et de l'OCR** : la détection numérique à proximité de motifs textuels peut capturer des totaux intermédiaires, des lignes de flux ou des chiffres mal reconnus par OCR, faussant parfois les ratios estimés.
-* **Portabilité des chemins** : le chemin `/kaggle/working` est codé en dur dans le script et peut être paramétré via une variable d'environnement ou `argparse` pour une exécution locale.
+* **Ordre d'exécution des cellules** : la cellule 1 vérifie l'archive ZIP avant sa création par la cellule 2, et les cellules 4 et 5 attendent `brvm_rapports_textes.csv` produit par la cellule 3[cite: 4].
+* **Configuration OCR (`Tesseract`)** : si le pack `fra` n'est pas installé ou si `TESSDATA_PREFIX` n'est pas configuré, l'OCR peut échouer sur les pages scannées et laisser des documents à `0` caractère utile (`INCOMPLET / SCAN À VÉRIFIER`)[cite: 4].
+* **Heuristiques numériques et ratios** : l'extraction automatique par motifs/lignes peut capter des chiffres de tableaux ou d'exercices comparatifs ; les montants et ratios estimés doivent être vérifiés avec la ligne source indiquée[cite: 4].
+* **Chemins Kaggle** : `/kaggle/input` et `/kaggle/working` sont utilisés par défaut ; adaptez ces chemins pour une exécution locale[cite: 4].
 
 ---
 
