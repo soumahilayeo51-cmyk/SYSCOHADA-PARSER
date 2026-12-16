@@ -3,3 +3,8 @@ pandas
 torch
 transformers
 scikit-learn
+pypdf
+pdfplumber
+pdf2image
+pytesseract
+gradio
