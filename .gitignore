@@ -234,6 +234,9 @@ venv/
 *.npy
 *.pdf
 brvm-nlp-extraction/
+# Archives et modèles sérialisés générés
+*.zip
+*.joblib
 ├── notebookbrvm.ipynb      # Votre notebook principal
 ├── README.md               # Documentation du projet
 ├── requirements.txt        # Liste des librairies (torch, transformers, scikit-learn, pandas, numpy)
