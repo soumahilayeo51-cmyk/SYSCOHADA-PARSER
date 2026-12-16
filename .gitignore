@@ -221,3 +221,21 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+# Jupyter Notebook
+.ipynb_checkpoints/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Données volumineuses ou sorties générées (optionnel)
+*.npy
+*.pdf
+brvm-nlp-extraction/
+├── notebookbrvm.ipynb      # Votre notebook principal
+├── README.md               # Documentation du projet
+├── requirements.txt        # Liste des librairies (torch, transformers, scikit-learn, pandas, numpy)
+├── .gitignore              # Fichiers à ignorer par Git
+└── LICENSE                 # Licence (ex. MIT)
